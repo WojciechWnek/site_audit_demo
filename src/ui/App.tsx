@@ -6,20 +6,25 @@ import { AuditScreen } from './AuditScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { HomeScreen } from './HomeScreen'
 import { PastReportScreen } from './PastReportScreen'
+import { ScheduleScreen } from './ScheduleScreen'
 import { ReportScreen } from './ReportScreen'
 import { SummaryScreen } from './SummaryScreen'
+import { TabBar, type Tab } from './TabBar'
 
 type Screen =
-  | { name: 'home' }
+  | { name: 'home' | 'schedule' }
   | { name: 'history'; message: string | null }
   | { name: 'audit'; id: string; justStarted: boolean }
-  | { name: 'summary' | 'report' | 'past'; id: string }
+  | { name: 'summary' | 'report'; id: string }
+  | { name: 'past'; id: string; from: Tab }
 
 const HOME: Screen = { name: 'home' }
 
 export function App() {
   const [audits, setAudits] = useState<Audit[] | null>(null)
   const [screen, setScreen] = useState<Screen>(HOME)
+  // Kept here, so a look at another tab doesn't lose the choice.
+  const [pickedSite, setPickedSite] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   /** Runs a change, reloads the audits, then moves on. */
@@ -43,19 +48,20 @@ export function App() {
     return error ? <main className="home"><p className="notice notice-error" role="alert">{error}</p></main> : null
   }
 
+  const showTab = (tab: Tab) => setScreen(tab === 'history' ? { name: 'history', message: null } : { name: tab })
   const show = () => {
+    if (screen.name === 'schedule') return <ScheduleScreen />
     if (screen.name === 'history') {
       return (
         <HistoryScreen
           audits={audits}
           message={screen.message}
-          onBack={() => setScreen(HOME)}
-          onOpen={(id) => setScreen({ name: 'past', id })}
+          onOpen={(id) => setScreen({ name: 'past', id, from: 'history' })}
         />
       )
     }
     const past = screen.name === 'past' ? audits.find((a) => a.id === screen.id) : undefined
-    if (past) return <PastReportScreen audit={past} onBack={() => setScreen({ name: 'history', message: null })} />
+    if (past && screen.name === 'past') return <PastReportScreen audit={past} onBack={() => showTab(screen.from)} />
 
     const audit = 'id' in screen ? audits.find((a) => a.id === screen.id && a.completedAt === null) : undefined
     if (audit && screen.name === 'report') {
@@ -98,12 +104,16 @@ export function App() {
     return (
       <HomeScreen
         audits={audits}
-        onHistory={() => setScreen({ name: 'history', message: null })}
+        pickedSite={pickedSite}
+        onPickSite={setPickedSite}
+        onOpen={(id) => setScreen({ name: 'past', id, from: 'home' })}
         onStart={(plan) =>
           run(async () => {
             // Best effort: asks the browser not to evict audit data.
             void navigator.storage?.persist?.().catch(() => false)
-            return { name: 'audit', id: (await startAudit(plan)).id, justStarted: true }
+            const { id } = await startAudit(plan)
+            setPickedSite(null)
+            return { name: 'audit', id, justStarted: true }
           })}
         onResume={(active) => setScreen({ name: 'audit', id: active.id, justStarted: false })}
       />
@@ -114,6 +124,9 @@ export function App() {
     <>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       {show()}
+      {(screen.name === 'home' || screen.name === 'schedule' || screen.name === 'history') && (
+        <TabBar current={screen.name} onChange={showTab} />
+      )}
     </>
   )
 }

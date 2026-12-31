@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SITES } from '../data/mockData'
 import { formatDate, formatDistance, formatTime } from '../domain/format'
 import { ROUTE_LABEL, sortByDistance } from '../domain/routes'
 import { nextAudit } from '../domain/schedule'
 import type { Audit, Site } from '../domain/types'
-import { ScheduleSheet } from './ScheduleSheet'
+import { DoneCard } from './DoneCard'
+import { Icon } from './Icon'
+import { ScreenHead } from './ScreenHead'
 import { Sheet } from './Sheet'
 import { useGeolocation } from './useGeolocation'
 
@@ -12,49 +14,66 @@ interface Props {
   audits: Audit[]
   onStart: (plan: Pick<Audit, 'site' | 'routeId' | 'mapsUrl'>) => Promise<void>
   onResume: (audit: Audit) => void
-  onHistory: () => void
+  onOpen: (id: string) => void
+  /** The site chosen by hand, instead of the nearest one. */
+  pickedSite: string | null
+  onPickSite: (id: string) => void
 }
 
-export function HomeScreen({ audits, onStart, onResume, onHistory }: Props) {
+export function HomeScreen({ audits, onStart, onResume, onOpen, pickedSite, onPickSite }: Props) {
   const active = audits.find((a) => a.completedAt === null)
   const last = audits
     .filter((a) => a.completedAt !== null)
     .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))[0]
+  const lastAudit = last && (
+    <section>
+      <h2 className="group-title">Last audit</h2>
+      <DoneCard audit={last} onOpen={onOpen} />
+    </section>
+  )
 
   return (
-    <main className="home">
-      <header>
-        <div className="home-title">
-          <h1>Site Audit</h1>
-          <button className="btn btn-small" onClick={onHistory}>History</button>
-        </div>
-        <p className="muted">
-          {last ? `Last: ${last.site.name}, ${ROUTE_LABEL[last.routeId]}, ${formatDate(last.completedAt!)}` : 'No completed audits yet'}
-        </p>
-      </header>
+    <main className="audit">
+      <ScreenHead title="Site Audit" />
       {active ? (
         <>
-          <section className="home-body">
-            <div className="plan">
-              <h2>{active.site.name}</h2>
-              <p className="muted">In progress since {formatDate(active.startedAt)}, {formatTime(active.startedAt)}</p>
-              <p className="plan-route"><strong>{ROUTE_LABEL[active.routeId]}</strong></p>
-            </div>
-          </section>
-          <button className="btn btn-primary" onClick={() => onResume(active)}>Resume audit</button>
+          <div className="step-body">
+            <section className="card">
+              <div className="card-top">
+                <span className="card-icon"><Icon name="pin" /></span>
+                <div className="card-text">
+                  <h2 className="card-title">{active.site.name}</h2>
+                  <p className="muted">{ROUTE_LABEL[active.routeId]}</p>
+                </div>
+              </div>
+              <div className="card-row">
+                <span className="chip">In progress</span>
+                <span className="card-when">
+                  <span className="muted">Started {formatDate(active.startedAt)}</span>
+                  <strong>{formatTime(active.startedAt)}</strong>
+                </span>
+              </div>
+            </section>
+            {lastAudit}
+          </div>
+          <footer className="audit-foot">
+            <button className="btn btn-primary" onClick={() => onResume(active)}>Resume audit</button>
+          </footer>
         </>
       ) : (
-        <NextAudit last={last} onStart={onStart} />
+        <NextAudit last={last} onStart={onStart} pickedSite={pickedSite} onPickSite={onPickSite}>{lastAudit}</NextAudit>
       )}
     </main>
   )
 }
 
 /** Offers one site and one route: the nearest site, and the route the schedule has for today or next. */
-function NextAudit({ last, onStart }: { last: Audit | undefined; onStart: Props['onStart'] }) {
+function NextAudit({ last, onStart, pickedSite, onPickSite, children }: Pick<Props, 'onStart' | 'pickedSite' | 'onPickSite'> & {
+  last: Audit | undefined
+  children: ReactNode
+}) {
   const geo = useGeolocation()
-  const [pickedSite, setPickedSite] = useState<string | null>(null)
-  const [open, setOpen] = useState<'sites' | 'schedule' | null>(null)
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const ranked = geo.fix ? sortByDistance(SITES, geo.fix) : null
@@ -71,28 +90,37 @@ function NextAudit({ last, onStart }: { last: Audit | undefined; onStart: Props[
 
   return (
     <>
-      <section className="home-body">
-        <div className="plan">
-          <h2>
-            {site ? site.name : geo.status === 'waiting' ? 'Finding the nearest site…' : 'Choose your site'}
-          </h2>
-          {site ? (
-            <p className="muted">
-              {away !== undefined
-                ? `${pickedSite ? '' : 'Nearest to you, '}${formatDistance(away)} away`
-                : pickedSite ? 'Chosen by you' : 'Same site as last time. No GPS to check.'}
-            </p>
-          ) : geo.status !== 'waiting' && <p className="muted">Your location isn't available.</p>}
-          <p className="plan-route">
-            <span>{isToday ? 'Today' : `Next, ${date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`}</span>
-            <strong>{ROUTE_LABEL[routeId]}</strong>
-          </p>
-        </div>
-        <div className="pair">
-          <button className="btn" onClick={() => setOpen('sites')}>{site ? 'Change site' : 'Choose site'}</button>
-          <button className="btn" onClick={() => setOpen('schedule')}>Schedule</button>
-        </div>
-      </section>
+      <div className="step-body">
+        <section className="card">
+          <div className="card-top">
+            <span className="card-icon"><Icon name="pin" /></span>
+            <div className="card-text">
+              <h2 className="card-title">
+                {site ? site.name : geo.status === 'waiting' ? 'Finding the nearest site…' : 'Choose your site'}
+              </h2>
+              {site ? (
+                <p className="muted">
+                  {away !== undefined
+                    ? `${pickedSite ? '' : 'Nearest to you, '}${formatDistance(away)} away`
+                    : pickedSite ? 'Chosen by you' : 'Same site as last time. No GPS to check.'}
+                </p>
+              ) : geo.status !== 'waiting' && <p className="muted">Your location isn't available.</p>}
+            </div>
+            <button className={`btn btn-small ${site ? '' : 'btn-primary'}`} aria-label={site ? 'Change site' : 'Choose site'} onClick={() => setOpen(true)}>
+              {site ? 'Change' : 'Choose'}
+            </button>
+          </div>
+          <div className="card-row">
+            <span className="chip">{isToday ? 'Due today' : 'Next audit'}</span>
+            <span className="card-when">
+              <span className="muted">{date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+              <strong>{ROUTE_LABEL[routeId]}</strong>
+            </span>
+          </div>
+        </section>
+        {children}
+      </div>
+      <footer className="audit-foot">
       <button
         className="btn btn-primary"
         disabled={busy || !site}
@@ -106,18 +134,18 @@ function NextAudit({ last, onStart }: { last: Audit | undefined; onStart: Props[
       >
         Start audit
       </button>
+      </footer>
 
-      {open === 'schedule' && <ScheduleSheet onClose={() => setOpen(null)} />}
-      {open === 'sites' && (
-        <Sheet title="Choose site" onClose={() => setOpen(null)}>
+      {open && (
+        <Sheet title="Choose site" onClose={() => setOpen(false)}>
           <ul className="list">
             {(ranked ?? SITES.map((s) => ({ site: s, distanceM: null }))).map(({ site: s, distanceM }) => (
               <li key={s.id}>
                 <button
                   aria-current={s.id === site?.id}
                   onClick={() => {
-                    setPickedSite(s.id)
-                    setOpen(null)
+                    onPickSite(s.id)
+                    setOpen(false)
                   }}
                 >
                   <span className="list-main"><strong>{s.name}</strong></span>

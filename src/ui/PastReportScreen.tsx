@@ -30,7 +30,7 @@ export function PastReportScreen({ audit, onBack }: { audit: Audit; onBack: () =
       {error && <p className="notice notice-error" role="alert">Could not load the photos.</p>}
       <div className="step-body">
         {audit.report && (
-          <dl className="report-view">
+          <dl className="report-view card card-pad">
             {REPORT_FIELDS.map(({ key, label }) => (
               <div key={key}><dt>{label}</dt><dd>{show(key, audit.report![key])}</dd></div>
             ))}

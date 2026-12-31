@@ -138,8 +138,8 @@ const photoCount = (n: number) => (n === 0 ? 'no photos' : n === 1 ? '1 photo' :
 function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="group-title">{title}: {count}</h2>
-      {count > 0 && <ul className="list list-inline">{children}</ul>}
+      <h2 className="group-title">{title}<span className="count">{count}</span></h2>
+      {count > 0 && <ul className="card list-inline">{children}</ul>}
     </section>
   )
 }

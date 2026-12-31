@@ -38,7 +38,7 @@ The computer has to stay on with the command running. To use the app without it,
 
 ## How it works
 
-- **Site and route:** the nearest site by GPS, which can be changed. The route comes from the schedule: Monday, Wednesday and Friday, West and East taking turns (`src/domain/schedule.ts`). "Schedule" shows it as a calendar. On other days the app offers the next scheduled route.
+- **Site and route:** the nearest site by GPS, which can be changed. The route comes from the schedule: Monday, Wednesday and Friday, West and East taking turns (`src/domain/schedule.ts`). The Schedule tab shows it as a calendar. On other days the app offers the next scheduled route.
 - **Map:** follows the phone until you drag it. "Me" follows again, "All" shows every obstacle.
 - **Pin:** starts at the phone's position. Drag the map until the pin is on the obstacle, or enter coordinates. There is no compass: Safari reports where the phone's top edge points, which is unreliable when it is held upright or near a car.
 - **Duplicates:** an obstacle within 100 m of the pin prompts "Same obstacle?" (`src/config.ts`).

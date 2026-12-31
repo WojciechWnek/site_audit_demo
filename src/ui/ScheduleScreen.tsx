@@ -1,22 +1,26 @@
 import { useState } from 'react'
 import { ROUTE_LABEL } from '../domain/routes'
 import { monthWeeks, routeOn } from '../domain/schedule'
-import { Sheet } from './Sheet'
+import { Icon } from './Icon'
+import { ScreenHead } from './ScreenHead'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** Shows which route is due on which day. Read-only. */
-export function ScheduleSheet({ onClose }: { onClose: () => void }) {
+export function ScheduleScreen() {
   const today = new Date()
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1))
 
   return (
-    <Sheet title="Schedule" onClose={onClose}>
+    <main className="audit">
+      <ScreenHead title="Schedule" />
+      <div className="step-body">
+      <section className="card card-pad">
       <div className="month-head">
-        <button className="icon-btn" aria-label="Previous month" onClick={() => move(-1)}>‹</button>
+        <button className="icon-btn" aria-label="Previous month" onClick={() => move(-1)}><Icon name="back" /></button>
         <h3 aria-live="polite">{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
-        <button className="icon-btn" aria-label="Next month" onClick={() => move(1)}>›</button>
+        <button className="icon-btn" aria-label="Next month" onClick={() => move(1)}><Icon name="next" /></button>
       </div>
       <table className="month">
         <thead>
@@ -41,6 +45,8 @@ export function ScheduleSheet({ onClose }: { onClose: () => void }) {
           ))}
         </tbody>
       </table>
-    </Sheet>
+      </section>
+      </div>
+    </main>
   )
 }

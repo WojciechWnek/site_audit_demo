@@ -9,6 +9,7 @@ import type { DraftStep, LatLng, Obstacle, ObstacleDraft, ObstacleType, PhotoDat
 import { PhotoButton, readPhotos } from './PhotoButton'
 import { PhotoThumb } from './PhotoThumb'
 import { PinMap } from './PinMap'
+import { ScreenHead } from './ScreenHead'
 import { Sheet } from './Sheet'
 import type { GeoState } from './useGeolocation'
 
@@ -124,14 +125,17 @@ export function AddObstacle({ initial, geo, candidates, duplicateRadiusM, fallba
 
   return (
     <main className="audit">
-      <header className="audit-head">
-        <button className="icon-btn" aria-label="Back" disabled={busy} onClick={back}>‹</button>
-        <div className="audit-title">
-          <h1>{TITLES[draft.step]}</h1>
-          <p className="muted">New obstacle, step {index + 1} of {STEPS.length}</p>
-        </div>
+      <ScreenHead
+        title={TITLES[draft.step]}
+        subtitle={`New obstacle, step ${index + 1} of ${STEPS.length}`}
+        busy={busy}
+        onBack={back}
+      >
         <button className="btn btn-small" disabled={busy} onClick={() => setLeaving(true)}>Cancel</button>
-      </header>
+      </ScreenHead>
+      <div className="steps" aria-hidden="true">
+        {STEPS.map((s, i) => <span key={s} className={i <= index ? 'step-done' : undefined} />)}
+      </div>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
 
       {draft.step === 'photo' && (

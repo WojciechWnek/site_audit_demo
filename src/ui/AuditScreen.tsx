@@ -17,6 +17,7 @@ import { AddObstacle, emptyDraft, type DuplicateCandidate } from './AddObstacle'
 import { AuditMap } from './AuditMap'
 import { EditObstacle } from './EditObstacle'
 import { PhotoThumb } from './PhotoThumb'
+import { ScreenHead } from './ScreenHead'
 import { Sheet } from './Sheet'
 import { useGeolocation, type GeoState } from './useGeolocation'
 
@@ -114,14 +115,14 @@ export function AuditScreen({ audit, audits, justStarted, onExit, onFinish }: Pr
 
   return (
     <main className="audit">
-      <header className="audit-head">
-        <button className="icon-btn" aria-label="Back to start" onClick={onExit}>‹</button>
-        <div className="audit-title">
-          <h1>{audit.site.name}</h1>
-          <p className="muted">{ROUTE_LABEL[audit.routeId]}, {gpsText(geo)}</p>
-        </div>
+      <ScreenHead
+        title={audit.site.name}
+        subtitle={`${ROUTE_LABEL[audit.routeId]}, ${gpsText(geo)}`}
+        backLabel="Back to start"
+        onBack={onExit}
+      >
         <button className="btn btn-small" onClick={onFinish}>Finish</button>
-      </header>
+      </ScreenHead>
 
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       {geo.status === 'denied' && (
@@ -264,16 +265,16 @@ function ObstacleList({ views, added, geo, onSelect }: {
   ].map((row) => ({ ...row, distance: fix ? distanceM(fix, row.obstacle) : null }))
   if (fix) rows.sort((a, b) => a.distance! - b.distance!)
   return (
-    <ul className="list">
+    <ul className="cards">
       {rows.map(({ obstacle, kind, glyph, status, distance }) => (
         <li key={obstacle.id}>
-          <button onClick={() => onSelect(obstacle.id)}>
+          <button className="card card-btn card-top" onClick={() => onSelect(obstacle.id)}>
             <span className={`pin pin-${kind}`} aria-hidden="true">{glyph}</span>
-            <span className="list-main">
-              <strong>{OBSTACLE_TYPE_LABEL[obstacle.type]}</strong>
+            <span className="card-text">
+              <strong className="card-title">{OBSTACLE_TYPE_LABEL[obstacle.type]}</strong>
               <span className="muted">{status}</span>
             </span>
-            {distance !== null && <span>{formatDistance(distance)}</span>}
+            {distance !== null && <span className="card-value">{formatDistance(distance)}</span>}
           </button>
         </li>
       ))}
