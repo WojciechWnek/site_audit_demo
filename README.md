@@ -2,6 +2,10 @@
 
 Mobile web app for a drone-obstacle route audit: one drive, one report. All sites, routes and obstacles are invented: five mock locations around Houston, each with a West and an East loop.
 
+
+https://github.com/user-attachments/assets/31eee9f3-a601-4305-92d6-f8dcb1ead660
+
+
 To use other sites, put a list of `{ lat, lng, west, east }` (the last two are Google Maps links) in `private/sites.json`. They show up as Mock Location 1, 2, 3 and so on. Git ignores that folder, but **a build made with the file contains its links**, so remove it before building for public hosting.
 
 Working: nearest-site and route choice, the audit map, adding and editing obstacles, the summary and the report. Not built yet: height measurement, offline/PWA.
